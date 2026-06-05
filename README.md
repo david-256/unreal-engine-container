@@ -1,106 +1,98 @@
-# GPU-Remote-Desktop (CUDA + Vulkan + KasmVNC)
+# GPU Remote Desktop (CUDA + Vulkan + KasmVNC)
 
 [![build-image](https://github.com/david-256/unreal-engine-container/actions/workflows/build-image.yml/badge.svg)](https://github.com/david-256/unreal-engine-container/actions/workflows/build-image.yml)
 
-Ein einsatzbereites Container-Image für einen **GPU-beschleunigten Linux-Desktop,
-den du im Webbrowser bedienst** – verschlüsselt über HTTPS und durch ein Passwort
-geschützt. Es ist für Cloud-GPU-Hoster mit NVIDIA-Karten gebaut (z. B.
-[Runpod](https://runpod.io)) und darauf abgestimmt, schwere 3D-Software wie den
-**Unreal-Engine**-Editor auszuführen.
+A ready-to-run container image for a **GPU-accelerated Linux desktop you use from
+your web browser** — encrypted over HTTPS and protected by a password. It is
+built for cloud GPU hosts with NVIDIA cards (such as [Runpod](https://runpod.io))
+and is tuned to run heavy 3D software like the **Unreal Engine** editor.
 
-Stell es dir wie deine eigene Remote-Workstation vor: GPU-Pod starten, URL öffnen,
-Passwort eingeben – und du bist auf einem vollwertigen Linux-Desktop mit einer
-echten NVIDIA-GPU dahinter.
+Think of it as your own remote workstation: spin up a GPU pod, open a URL, type a
+password, and you are on a full Linux desktop with a real NVIDIA GPU behind it.
 
-## Worum geht es in diesem Projekt?
+## Why this project exists
 
-Moderne 3D-Werkzeuge – Game-Engines, Renderer, Simulatoren – brauchen eine
-leistungsfähige GPU. Nicht jeder Rechner hat eine. Statt Hardware zu kaufen,
-kannst du eine Cloud-GPU stundenweise mieten und einen vollständigen grafischen
-Desktop aus jedem Browser steuern – auch von einem Laptop ganz ohne dedizierte
-Grafikkarte. Dieses Image bündelt alles dafür: den GPU-Stack (CUDA +
-Vulkan/OpenGL), einen schlanken Desktop und einen sicheren, browserbasierten
-Remote-Desktop-Server – mit besonderem Augenmerk auf gestochen scharfe Darstellung
-auf hochauflösenden (4K-)Monitoren.
+Modern 3D tools — game engines, renderers, simulators — need a capable GPU. Not
+every machine has one. Instead of buying hardware, you can rent a cloud GPU by
+the hour and drive a full graphical desktop from any browser, including a laptop
+with no dedicated graphics card. This image packages everything needed for that:
+the GPU stack (CUDA + Vulkan/OpenGL), a lightweight desktop, and a secure
+browser-based remote-desktop server — with first-class support for crisp output
+on high-resolution (4K) monitors.
 
-## Funktionen
+## Features
 
-- 🖥️ **Browser-Desktop** über [KasmVNC](https://github.com/kasmtech/KasmVNC) –
-  kein Client nötig, läuft in jedem modernen Browser.
-- 🔒 **HTTPS + Passwort** – die Verbindung ist verschlüsselt und der Desktop ist
-  durch ein Passwort gesichert; eine geleakte/erratene URL allein gewährt also
-  keinen Zugriff.
-- 🎮 **NVIDIA-GPU-ready** – CUDA-Runtime plus Vulkan- und OpenGL-Loader, damit
-  GPU-beschleunigte Apps (Unreal nutzt unter Linux Vulkan) auf der echten GPU
-  laufen.
-- 🟦 **Unreal-Engine-freundlich** – alle gängigen Engine-Laufzeitbibliotheken sind
-  vorinstalliert; ein Helfer installiert die Engine bei Bedarf auf ein persistentes
-  Volume.
-- 🖼️ **4K-/HiDPI-fähig** – dynamische Auflösung, die deinem Browserfenster folgt,
-  plus einstellbare DPI-Skalierung für scharfe, korrekt dimensionierte
-  Oberflächen.
-- 🔊 **Audio** wird zum Browser gestreamt.
-- ⚙️ **Vollständig über Umgebungsvariablen konfigurierbar** – Passwörter und
-  Tuning liegen in Umgebungsvariablen (siehe Tabelle unten); nichts Sensibles ist
-  ins Image eingebacken.
-- 🤖 **Automatische öffentliche Builds** – jeder Versions-Tag wird von GitHub
-  Actions gebaut und in die GitHub Container Registry (GHCR) veröffentlicht –
-  kostenlos und öffentlich.
+- 🖥️ **Browser-based desktop** via [KasmVNC](https://github.com/kasmtech/KasmVNC)
+  — no client to install, works on any modern browser.
+- 🔒 **HTTPS + password** — the connection is encrypted and the desktop is locked
+  behind a password, so a leaked/guessed URL alone does not grant access.
+- 🎮 **NVIDIA GPU ready** — CUDA runtime plus the Vulkan and OpenGL loaders, so
+  GPU-accelerated apps (Unreal Engine uses Vulkan on Linux) run on the real GPU.
+- 🟦 **Unreal Engine friendly** — all common engine runtime libraries are
+  pre-installed; a helper installs the engine into a persistent volume on demand.
+- 🖼️ **4K / HiDPI aware** — dynamic resolution that follows your browser window
+  plus adjustable DPI scaling for sharp, correctly-sized UI.
+- 🔊 **Audio** streamed to the browser.
+- ⚙️ **Fully env-var configurable** — passwords and tuning live in environment
+  variables (see the table below), nothing sensitive is baked into the image.
+- 🤖 **Automated public builds** — every version tag is built by GitHub Actions
+  and published to the GitHub Container Registry (GHCR), free and public.
 
-## Funktionsweise
+## How it works
 
 ```
-Browser  ──HTTPS──▶  Runpod-Proxy  ──HTTP──▶  KasmVNC (:6901)  ──▶  XFCE-Desktop
-                     (gültiges TLS)           (Passwort-Auth)        + NVIDIA-GPU
+Browser  ──HTTPS──▶  Runpod proxy  ──HTTP──▶  KasmVNC (:6901)  ──▶  XFCE desktop
+                     (valid TLS cert)         (password auth)        + NVIDIA GPU
                                                                      (CUDA/Vulkan)
 ```
 
-- **Basis:** `nvidia/cuda` (Ubuntu 22.04) – stellt die CUDA-Runtime bereit; das
-  NVIDIA Container Toolkit auf dem Host injiziert zur Laufzeit den GPU-Treiber
-  sowie die Vulkan- und OpenGL-Bibliotheken.
-- **Desktop:** eine schlanke XFCE-Sitzung.
-- **Fernzugriff:** KasmVNC liefert den Desktop an den Browser aus und erzwingt das
-  Passwort. Hinter dem Runpod-Proxy läuft es als reines HTTP, und der Proxy liefert
-  ein gültiges HTTPS-Zertifikat; für direkten/lokalen Einsatz kann es selbst
-  self-signed HTTPS ausliefern (`KASM_SSL=true`).
+- **Base:** `nvidia/cuda` (Ubuntu 22.04) — provides the CUDA runtime; the NVIDIA
+  Container Toolkit on the host injects the GPU driver, Vulkan and OpenGL
+  libraries at runtime.
+- **Desktop:** a lean XFCE session.
+- **Remote access:** KasmVNC serves the desktop to the browser and enforces the
+  password. Behind Runpod's proxy it runs as plain HTTP and the proxy supplies a
+  valid HTTPS certificate; for direct/local use it can serve self-signed HTTPS
+  itself (`KASM_SSL=true`).
 
 ---
 
-## Schnellstart auf Runpod
+## Quick start on Runpod
 
-1. **Eigenes Template anlegen** (Runpod → *Templates* → *New Template*):
-   - **Container-Image:** `ghcr.io/david-256/unreal-engine-container:latest`
-   - **Container-Disk:** großzügig, falls du Unreal installierst (z. B. **30 GB**).
-   - **Volume-Disk:** groß genug für Engine + Projekte – **150 GB+** empfohlen –
-     gemountet unter **`/workspace`**.
-   - **Expose HTTP Ports:** `6901`
-   - **Umgebungsvariablen:** mindestens `VNC_PW` setzen (siehe Tabelle unten).
-2. **Pod deployen** aus dem Template auf einer GPU deiner Wahl.
-3. Wenn der Pod läuft, den **HTTP-6901**-Endpunkt öffnen. Runpod gibt dir eine URL
-   wie `https://<POD_ID>-6901.proxy.runpod.net` mit gültigem HTTPS-Zertifikat.
-4. Mit Benutzer **`kasm_user`** und dem in `VNC_PW` gesetzten Passwort anmelden.
-   (Hast du keins gesetzt, wird ein zufälliges erzeugt und in den **Pod-Logs**
-   ausgegeben – Logs öffnen, um es zu lesen.)
+1. **Create a custom template** (Runpod → *Templates* → *New Template*):
+   - **Container image:** `ghcr.io/david-256/unreal-engine-container:latest`
+   - **Container disk:** generous if you will install Unreal (e.g. **30 GB**).
+   - **Volume disk:** large enough for the engine + projects — **150 GB+**
+     recommended — mounted at **`/workspace`**.
+   - **Expose HTTP ports:** `6901`
+   - **Environment variables:** at minimum set `VNC_PW` (see the table below).
+2. **Deploy a pod** from the template on a GPU of your choice.
+3. When the pod is running, open the **HTTP 6901** endpoint. Runpod gives you a
+   URL like `https://<POD_ID>-6901.proxy.runpod.net` with a valid HTTPS
+   certificate.
+4. Log in with username **`kasm_user`** and the password you set in `VNC_PW`.
+   (If you did not set one, a random password is generated and printed in the
+   pod **logs** — open them to read it.)
 
-> Die Proxy-URL ist halbwegs vorhersehbar – **das Passwort ist also der eigentliche
-> Schutz deines Desktops. Setze immer ein starkes `VNC_PW`.**
+> The proxy URL is somewhat predictable, so **the password is what actually
+> protects your desktop. Always set a strong `VNC_PW`.**
 
-## Schnellstart lokal (mit NVIDIA-GPU)
+## Quick start locally (with an NVIDIA GPU)
 
-Benötigt Docker und das [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
+Requires Docker and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
 
 ```bash
 docker run -d --rm --gpus all \
   --shm-size=1g \
   -p 6901:6901 \
-  -e VNC_PW="bitte-aendern" \
+  -e VNC_PW="change-me-please" \
   -v ue-workspace:/workspace \
   ghcr.io/david-256/unreal-engine-container:latest
 
-# dann http://localhost:6901 öffnen  (Benutzer: kasm_user)
+# then open http://localhost:6901  (user: kasm_user)
 ```
 
-Oder das mitgelieferte `docker-compose.yml` nutzen (vorher Image/Passwort anpassen):
+Or use the provided `docker-compose.yml` (edit the image/password first):
 
 ```bash
 docker compose up
@@ -108,175 +100,172 @@ docker compose up
 
 ---
 
-## Umgebungsvariablen
+## Environment variables
 
-| Variable | Standard | Beschreibung |
+| Variable | Default | Description |
 |---|---|---|
-| `VNC_PW` | _(zufällig, in Logs ausgegeben)_ | **Login-Passwort des Desktops. Setze das.** Ohne Angabe wird ein starkes zufälliges erzeugt und einmalig in den Logs angezeigt. |
-| `VNC_USER` | `kasm_user` | Benutzername für das Login. |
-| `VNC_RESOLUTION` | `1920x1080` | Anfangsauflösung. KasmVNC passt sich automatisch an dein Browserfenster an – das ist also v. a. die Startgröße. |
-| `VNC_DPI` | `96` | UI-/Schrift-Skalierung (DPI). Für einen 4K-Monitor `144` (150 %) oder `192` (200 %) verwenden. |
-| `KASM_PORT` | `6901` | Web-Port im Container (auf Runpod diesen exposen). |
-| `KASM_SSL` | `false` | `false` = reines HTTP ausliefern (richtig hinter dem Runpod-Proxy, der HTTPS liefert). `true` = self-signed HTTPS direkt ausliefern (lokal/direkt). |
-| `KASM_FRAMERATE` | `30` | Maximale Bilder/Sekunde im Stream. Für flüssigere Bewegung auf `60` erhöhen (mehr Bandbreite). |
-| `KASM_HW3D` | `false` | `true` aktiviert GPU-Framebuffer-Beschleunigung von KasmVNC (benötigt einen DRI-Render-Node). |
-| `DRINODE` | `/dev/dri/renderD128` | Render-Node, der bei `KASM_HW3D=true` genutzt wird. |
-| `NVIDIA_VISIBLE_DEVICES` | `all` | Welche GPUs im Container sichtbar sind. |
-| `NVIDIA_DRIVER_CAPABILITIES` | `all` | Treiber-Capabilities; muss `graphics` für Vulkan enthalten (in `all` enthalten). |
-| `UNREAL_DOWNLOAD_URL` | _(leer)_ | Direktlink zu einem **vorgebauten Linux-Unreal-Engine**-Archiv aus deinem Epic-Konto (vom Installer genutzt). |
-| `UNREAL_INSTALL_DIR` | `/workspace/UnrealEngine` | Wohin die Engine installiert wird (auf das persistente Volume). |
-| `AUTO_INSTALL_UNREAL` | `false` | `true` startet den Unreal-Installer automatisch beim Start (benötigt `UNREAL_DOWNLOAD_URL`). |
-| `WORKSPACE_DIR` | `/workspace` | Persistentes Datenverzeichnis – dein Volume hier mounten. |
-| `TZ` | `UTC` | Zeitzone, z. B. `Europe/Berlin`. |
+| `VNC_PW` | _(random, printed to logs)_ | **Desktop login password. Set this.** If unset, a strong random one is generated and shown once in the logs. |
+| `VNC_USER` | `kasm_user` | Login username. |
+| `VNC_RESOLUTION` | `1920x1080` | Initial desktop resolution. KasmVNC auto-resizes to your browser window, so this is mainly the startup size. |
+| `VNC_DPI` | `96` | UI/font scaling DPI. Use `144` (150 %) or `192` (200 %) for a 4K monitor. |
+| `KASM_PORT` | `6901` | Web port inside the container (expose this on Runpod). |
+| `KASM_SSL` | `false` | `false` = serve plain HTTP (correct behind the Runpod proxy, which provides HTTPS). `true` = serve self-signed HTTPS directly (local/direct access). |
+| `KASM_FRAMERATE` | `30` | Max frames/second streamed. Raise to `60` for smoother motion (more bandwidth). |
+| `KASM_HW3D` | `false` | `true` enables KasmVNC GPU framebuffer acceleration (needs a DRI render node). |
+| `DRINODE` | `/dev/dri/renderD128` | Render node used when `KASM_HW3D=true`. |
+| `NVIDIA_VISIBLE_DEVICES` | `all` | Which GPUs to expose to the container. |
+| `NVIDIA_DRIVER_CAPABILITIES` | `all` | Driver capabilities; must include `graphics` for Vulkan (included in `all`). |
+| `UNREAL_DOWNLOAD_URL` | _(empty)_ | Direct link to a **pre-built Linux Unreal Engine** archive from your Epic account (used by the installer). |
+| `UNREAL_INSTALL_DIR` | `/workspace/UnrealEngine` | Where the engine is installed (on the persistent volume). |
+| `AUTO_INSTALL_UNREAL` | `false` | `true` runs the Unreal installer automatically on start (needs `UNREAL_DOWNLOAD_URL`). |
+| `WORKSPACE_DIR` | `/workspace` | Persistent data directory — mount your volume here. |
+| `TZ` | `UTC` | Timezone, e.g. `Europe/Berlin`. |
 
-Es wird **niemals** ein Passwort oder anderes Geheimnis ins Image eingebacken –
-alles wird zur Laufzeit über diese Variablen übergeben.
+No password or other secret is ever baked into the image — everything is supplied
+at runtime through these variables.
 
 ---
 
-## Unreal Engine installieren
+## Installing Unreal Engine
 
-> **Die Unreal Engine ist bewusst *nicht* im Image enthalten.** Die EULA von Epic
-> verbietet die Weitergabe der Engine in einem öffentlichen Image, deshalb
-> installierst du sie selbst aus deinem eigenen Epic-Konto. Sie landet auf dem
-> `/workspace`-Volume und bleibt damit über Pod-Neustarts erhalten – du lädst sie
-> pro Volume nur einmal herunter.
+> **The Unreal Engine is intentionally *not* included in this image.** Epic's
+> EULA forbids redistributing the engine inside a public image, so you install it
+> yourself from your own Epic account. It is placed on the `/workspace` volume and
+> therefore persists across pod restarts — you only download it once per volume.
 
-**Download-Link besorgen**
+**Get a download link**
 
-1. Bei <https://www.unrealengine.com/en-US/linux> mit deinem Epic-Konto anmelden.
-2. Das aktuelle *Unreal Engine for Linux*-Archiv herunterladen **oder** den
-   Download starten und den Direktlink kopieren (Rechtsklick → *Link kopieren*).
+1. Sign in at <https://www.unrealengine.com/en-US/linux> with your Epic account.
+2. Download the latest *Unreal Engine for Linux* archive, **or** start the
+   download and copy the direct link (right-click → *Copy link address*).
 
-**Installieren** (im Desktop ein Terminal öffnen):
+**Install it** (inside the desktop, open a terminal):
 
 ```bash
-UNREAL_DOWNLOAD_URL="<deinen Link einfügen>" /opt/gpu-desktop/install-unreal.sh
+UNREAL_DOWNLOAD_URL="<paste your link>" /opt/gpu-desktop/install-unreal.sh
 ```
 
-Oder `UNREAL_DOWNLOAD_URL` als Pod-Umgebungsvariable setzen und entweder das Skript
-ausführen, auf das Desktop-Icon **„Install Unreal Engine"** doppelklicken oder
-`AUTO_INSTALL_UNREAL=true` setzen, um beim ersten Start zu installieren.
+or set `UNREAL_DOWNLOAD_URL` as a pod environment variable and either run the
+script, double-click the **“Install Unreal Engine”** desktop icon, or set
+`AUTO_INSTALL_UNREAL=true` to install on first boot.
 
-Das Archiv ist groß (typisch 20–40 GB) – stell sicher, dass dein `/workspace`-Volume
-genug Platz hat. Der Download wird bei Unterbrechung fortgesetzt.
+The archive is large (typically 20–40 GB), so make sure your `/workspace` volume
+has enough space. The download resumes if interrupted.
 
-**Editor starten**
+**Launch the editor**
 
 ```bash
 /opt/gpu-desktop/launch-unreal.sh
-# optional mit einem Projekt:
-/opt/gpu-desktop/launch-unreal.sh /workspace/MeinProjekt/MeinProjekt.uproject
+# optionally with a project:
+/opt/gpu-desktop/launch-unreal.sh /workspace/MyProject/MyProject.uproject
 ```
 
-Oder das Desktop-Icon **„Unreal Editor"** nutzen. Unter Linux rendert Unreal
-standardmäßig über **Vulkan** auf der NVIDIA-GPU.
+or use the **“Unreal Editor”** desktop icon. On Linux, Unreal renders through
+**Vulkan** on the NVIDIA GPU by default.
 
-> Lieber **aus dem Quellcode bauen**? GitHub-Konto mit Epic verknüpfen,
-> `EpicGames/UnrealEngine` klonen, dann `Setup.sh`, `GenerateProjectFiles.sh` und
-> `make` nach `/workspace` ausführen. Die Laufzeit-Abhängigkeiten des Editors sind
-> in diesem Image bereits enthalten.
+> Prefer to **build from source**? Link your GitHub account to Epic, clone
+> `EpicGames/UnrealEngine`, then run `Setup.sh`, `GenerateProjectFiles.sh` and
+> `make` into `/workspace`. This image already contains the editor's runtime
+> dependencies.
 
 ---
 
-## 4K-/HiDPI-Tipps
+## 4K / HiDPI tips
 
-- KasmVNC passt die Desktop-Auflösung an dein Browserfenster an. **Maximiere den
-  Browser** (oder geh in den Vollbildmodus) auf deinem 4K-Monitor, um ein echtes,
-  hochaufgelöstes, scharfes Bild zu bekommen.
-- Erhöhe `VNC_DPI`, damit die Oberfläche nicht winzig ist: probiere `144` (150 %)
-  oder `192` (200 %).
-- Für flüssigere Bewegung bei hoher Auflösung `KASM_FRAMERATE` erhöhen (z. B. `60`)
-  – das braucht mehr Bandbreite.
-- In der KasmVNC-Werkzeugleiste (linker Bildschirmrand) kannst du die
-  Stream-Qualität anpassen; wähle höhere Qualität für schärfere Standbilder.
-- In Unreal *Editor Preferences → Appearance → Enable High DPI Support* aktivieren
-  für eine scharfe Editor-Oberfläche.
+- KasmVNC matches the desktop resolution to your browser window. **Maximise the
+  browser** (or go fullscreen) on your 4K monitor to get a true high-resolution,
+  sharp image.
+- Increase `VNC_DPI` so the UI is not tiny: try `144` (150 %) or `192` (200 %).
+- For smoother motion at high resolution, raise `KASM_FRAMERATE` (e.g. `60`) —
+  this uses more bandwidth.
+- In the KasmVNC toolbar (left edge of the screen) you can tune streaming
+  quality; pick a higher quality for sharper still images.
+- In Unreal, enable *Editor Preferences → Appearance → Enable High DPI Support*
+  for crisp editor UI.
 
-## GPU prüfen
+## Verifying the GPU
 
-Im Desktop ein Terminal öffnen und ausführen:
+Open a terminal in the desktop and run:
 
 ```bash
-nvidia-smi          # sollte deine GPU auflisten
-vulkaninfo | head   # sollte ein NVIDIA-Vulkan-Gerät melden
-glxinfo -B          # OpenGL-Renderer-Infos
+nvidia-smi          # should list your GPU
+vulkaninfo | head   # should report an NVIDIA Vulkan device
+glxinfo -B          # OpenGL renderer info
 ```
 
-Zeigt `nvidia-smi` nichts an, hat der Pod keine GPU – oder (lokal) hast du
-`--gpus all` vergessen.
+If `nvidia-smi` shows nothing, the pod has no GPU attached, or (locally) you
+forgot `--gpus all`.
 
 ---
 
-## Image-Tags & automatische Builds
+## Image tags & automated builds
 
-Images werden nach **GHCR** veröffentlicht, kostenlos und öffentlich:
+Images are published to **GHCR**, free and public:
 
 ```
-ghcr.io/david-256/unreal-engine-container:latest     # neuestes vom main-Branch
-ghcr.io/david-256/unreal-engine-container:1.2.3      # ein bestimmtes Release
-ghcr.io/david-256/unreal-engine-container:1.2        # neuestes 1.2.x
+ghcr.io/david-256/unreal-engine-container:latest     # newest from the main branch
+ghcr.io/david-256/unreal-engine-container:1.2.3      # a specific release
+ghcr.io/david-256/unreal-engine-container:1.2        # latest 1.2.x
 ```
 
-Der GitHub-Actions-Workflow (`.github/workflows/build-image.yml`) läuft bei jedem
-Push. Er **veröffentlicht** nur für den `main`-Branch und für Versions-Tags;
-andere Branches und Pull Requests werden nur zur Validierung gebaut.
+The GitHub Actions workflow (`.github/workflows/build-image.yml`) runs on every
+push. It **publishes** only for the `main` branch and for version tags; other
+branches and pull requests are built for validation only.
 
-**Ein Release erstellen** (löst einen veröffentlichten, versionierten Build aus):
+**Cut a release** (this triggers a published, versioned build):
 
 ```bash
 git tag v1.0.0
 git push origin v1.0.0
 ```
 
-> Erstveröffentlichung: Nach dem ersten erfolgreichen Tag-Build das Paket auf
-> GitHub öffnen (dein Profil → *Packages*) und seine Sichtbarkeit auf **Public**
-> stellen, falls nicht schon geschehen. GHCR-Pakete sind standardmäßig privat.
+> First publish: after the first successful build, open the package on GitHub
+> (your profile → *Packages*) and set its visibility to **Public** if it isn't
+> already. GHCR packages can default to private.
 
-## Lokal bauen
+## Building locally
 
 ```bash
 docker build -t gpu-remote-desktop .
-# CUDA bei Bedarf anheben:
+# bump CUDA if you like:
 docker build --build-arg CUDA_TAG=12.6.3-runtime-ubuntu22.04 -t gpu-remote-desktop .
 ```
 
 ---
 
-## Sicherheitshinweise
+## Security notes
 
-- **Setze immer ein starkes `VNC_PW`.** Die Runpod-Proxy-URL ist erratbar; das
-  Passwort ist deine eigentliche Zugriffskontrolle.
-- Hinter dem Runpod-Proxy bekommst du verschlüsseltes HTTPS automatisch. Für
-  direkte/lokale Exposition `KASM_SSL=true` setzen, um HTTPS auszuliefern
-  (self-signed; der Browser warnt einmalig).
-- Das Image enthält **keine Geheimnisse und keine persönlichen Daten** – alle
-  Zugangsdaten werden zur Laufzeit über Umgebungsvariablen übergeben.
-- Behandle den Pod als Einzelnutzer-Workstation; expose keine Ports, die du nicht
-  brauchst.
+- **Always set a strong `VNC_PW`.** The Runpod proxy URL is guessable; the
+  password is your real access control.
+- Behind the Runpod proxy you get encrypted HTTPS for free. For direct/local
+  exposure, set `KASM_SSL=true` to serve HTTPS (self-signed; the browser will
+  warn once).
+- The image contains **no secrets and no personal data** — all credentials are
+  provided at runtime via environment variables.
+- Treat the pod as a single-user workstation; don't expose extra ports you don't
+  need.
 
-## Lizenz der Unreal Engine
+## Unreal Engine licensing
 
-Die Unreal Engine gehört Epic Games und unterliegt der
-[Unreal Engine EULA](https://www.unrealengine.com/eula). Die EULA erlaubt es
-**nicht**, die Engine in einem öffentlichen Container-Image weiterzugeben – genau
-deshalb wird dieses Image *ohne* sie ausgeliefert und installiert sie stattdessen
-aus deinem eigenen Konto. Die MIT-Lizenz in diesem Repo deckt nur den Wrapper ab
-(Dockerfile, Skripte, Doku).
+The Unreal Engine is owned by Epic Games and governed by the
+[Unreal Engine EULA](https://www.unrealengine.com/eula). The EULA does **not**
+allow redistributing the engine inside a public container image, which is exactly
+why this image ships *without* it and installs it from your own account instead.
+The MIT license in this repo covers only the wrapper (Dockerfile, scripts, docs).
 
-## Fehlerbehebung
+## Troubleshooting
 
-| Symptom | Lösung |
+| Symptom | Fix |
 |---|---|
-| Schwarzer Bildschirm nach Login | Ein paar Sekunden warten; wenn es bleibt, `--shm-size` erhöhen (`1g`+) und die Pod-Logs prüfen. |
-| `nvidia-smi` nicht gefunden / keine GPU | Auf Runpod einen GPU-Pod nutzen oder lokal `--gpus all` ergänzen; NVIDIA Container Toolkit installieren. |
-| Vulkan sieht die GPU nicht | Sicherstellen, dass `NVIDIA_DRIVER_CAPABILITIES` `graphics` enthält (Standard `all`). `vulkaninfo` prüfen. |
-| Runpod-Seite lädt nicht | Prüfen, dass Port `6901` als **HTTP**-Port exposed ist und `KASM_SSL` auf `false` steht (Standard), damit der Proxy das HTTP-Backend erreicht. |
-| Passwort vergessen | `VNC_PW` setzen und Pod neu starten, oder das generierte aus den Logs lesen. |
-| Desktop-Icons starten nicht | Rechtsklick aufs Icon → *Allow Launching* (XFCE markiert neue Starter als nicht vertrauenswürdig). |
-| Unreal-Editor startet nicht | `/opt/gpu-desktop/launch-unreal.sh` im Terminal ausführen, um Fehler zu sehen; sicherstellen, dass die Installation fertig ist und `/workspace` Platz hat. |
+| Black screen after login | Give it a few seconds; if it persists, increase `--shm-size` (use `1g`+) and check the pod logs. |
+| `nvidia-smi` not found / no GPU | Use a GPU pod on Runpod, or add `--gpus all` locally; ensure the NVIDIA Container Toolkit is installed. |
+| Vulkan can't see the GPU | Ensure `NVIDIA_DRIVER_CAPABILITIES` includes `graphics` (default `all`). Check `vulkaninfo`. |
+| Runpod page won't load | Confirm port `6901` is exposed as an **HTTP** port and that `KASM_SSL` is `false` (default) so the proxy can reach the HTTP backend. |
+| Forgot the password | Set `VNC_PW` and restart the pod, or read the generated one from the logs. |
+| Desktop icons won't launch | Right-click the icon → *Allow Launching* (XFCE marks new launchers untrusted). |
+| Unreal editor won't start | Run `/opt/gpu-desktop/launch-unreal.sh` from a terminal to see errors; ensure the install finished and `/workspace` has free space. |
 
-## Lizenz
+## License
 
-MIT – siehe [LICENSE](LICENSE). Die Unreal Engine wird separat von Epic Games
-lizenziert und ist nicht Teil dieses Repos oder Images.
+MIT — see [LICENSE](LICENSE). The Unreal Engine is licensed separately by Epic
+Games and is not part of this repository or image.
