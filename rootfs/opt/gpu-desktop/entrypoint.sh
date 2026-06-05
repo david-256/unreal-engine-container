@@ -95,9 +95,23 @@ fi
 vncserver -kill "$DISPLAY" >/dev/null 2>&1 || true
 rm -f "/tmp/.X${DISPLAY#:}-lock" "/tmp/.X11-unix/X${DISPLAY#:}" 2>/dev/null || true
 
+# ---- ensure the hostname resolves -------------------------------------------
+# KasmVNC's vncserver aborts at startup if it cannot resolve the machine's
+# hostname. Some hosts (e.g. Runpod) give the container a hostname that is not
+# present in /etc/hosts, which makes the desktop crash-loop with
+# "KasmVNC failed to start". Map it to loopback when it does not resolve.
+host="${HOSTNAME:-$(cat /proc/sys/kernel/hostname 2>/dev/null || true)}"
+if [ -n "$host" ] && ! getent hosts "$host" >/dev/null 2>&1; then
+  printf '127.0.0.1 %s\n' "$host" >> /etc/hosts 2>/dev/null \
+    && log "Added '$host' to /etc/hosts (hostname was not resolvable)" \
+    || warn "Could not update /etc/hosts; vncserver may fail to resolve '$host'"
+fi
+
 # ---- start the desktop -------------------------------------------------------
 log "Starting KasmVNC (display ${DISPLAY}, web port ${KASM_PORT}, ssl=${REQUIRE_SSL}, ${VNC_RESOLUTION}@${VNC_DPI}dpi)"
-vncserver "$DISPLAY" \
+# Capture vncserver's own output so a startup failure shows *why*, instead of
+# silently crash-looping.
+if ! vncserver "$DISPLAY" \
   -websocketPort "$KASM_PORT" \
   -httpd "${KASM_VNC_PATH:-/usr/share/kasmvnc}/www" \
   -geometry "$VNC_RESOLUTION" \
@@ -107,7 +121,13 @@ vncserver "$DISPLAY" \
   -BlacklistThreshold=0 \
   -FreeKeyMappings \
   "${HW3D_ARGS[@]}" \
-  </dev/null >/dev/null 2>&1 || { err "KasmVNC failed to start"; cat "$HOME"/.vnc/*.log 2>/dev/null; exit 1; }
+  </dev/null >/tmp/vncserver-start.log 2>&1; then
+  err "KasmVNC failed to start. vncserver output:"
+  cat /tmp/vncserver-start.log 2>/dev/null || true
+  err "KasmVNC session log(s):"
+  cat "$HOME"/.vnc/*.log 2>/dev/null || true
+  exit 1
+fi
 
 # ---- optional: install Unreal Engine on first start --------------------------
 if [ "${AUTO_INSTALL_UNREAL,,}" = "true" ]; then
