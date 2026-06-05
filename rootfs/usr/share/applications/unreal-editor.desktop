@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Unreal Editor
+Comment=Launch the Unreal Engine editor on the GPU
+Exec=/opt/gpu-desktop/launch-unreal.sh
+Icon=applications-games
+Terminal=false
+Categories=Development;Game;

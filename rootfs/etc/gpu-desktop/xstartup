@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Desktop session launched by KasmVNC for display :1.
+set +e
+
+unset SESSION_MANAGER
+unset DBUS_SESSION_BUS_ADDRESS
+
+export HOME="${HOME:-/root}"
+export USER="${USER:-root}"
+export XDG_RUNTIME_DIR="/tmp/runtime-${USER}"
+export XDG_CONFIG_HOME="$HOME/.config"
+export XDG_CACHE_HOME="$HOME/.cache"
+export XDG_DATA_HOME="$HOME/.local/share"
+mkdir -p "$XDG_RUNTIME_DIR" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_DATA_HOME"
+chmod 700 "$XDG_RUNTIME_DIR"
+
+# Apply HiDPI / font settings.
+[ -r "$HOME/.Xresources" ] && xrdb -merge "$HOME/.Xresources"
+
+# A remote desktop should never blank or sleep.
+xset s off       2>/dev/null || true
+xset -dpms       2>/dev/null || true
+xset s noblank   2>/dev/null || true
+
+# Audio (KasmVNC streams it to the browser). Harmless if no sink is used.
+if command -v pulseaudio >/dev/null 2>&1; then
+  pulseaudio --start --exit-idle-time=-1 >/dev/null 2>&1 || true
+fi
+
+# Start XFCE with its own session D-Bus.
+exec dbus-launch --exit-with-session startxfce4
