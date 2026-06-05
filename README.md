@@ -77,6 +77,20 @@ Browser  ──HTTPS──▶  Runpod proxy  ──HTTP──▶  KasmVNC (:6901
 > The proxy URL is somewhat predictable, so **the password is what actually
 > protects your desktop. Always set a strong `VNC_PW`.**
 
+## Why Runpod: persistent, reattachable storage
+
+A practical reason to prefer Runpod (at least for now) is its **network
+volumes** — persistent storage that lives independently of any single pod and
+can be **reattached to a new pod later** (within the same data center). That fits
+this image perfectly: install the Unreal Engine once into `/workspace`, tear the
+pod down so you stop paying for the GPU, then bring up a fresh pod with the same
+volume next time — no re-downloading tens of gigabytes.
+
+As of writing, Vast.ai ties storage to the individual instance and has no
+equivalent portable network volume you can detach and reattach across instances,
+so Runpod is the better home for a persistent Unreal workspace here. (Provider
+features change; verify current offerings before deciding.)
+
 ## Quick start locally (with an NVIDIA GPU)
 
 Requires Docker and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
