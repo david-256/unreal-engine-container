@@ -50,7 +50,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       rsync unzip zip xz-utils bzip2 git nano less net-tools iproute2 procps psmisc \
       python3 python3-pip \
       # --- XFCE desktop (lean but complete) ---
-      xfce4-session xfwm4 xfdesktop4 xfce4-panel xfce4-settings xfsettingsd \
+      xfce4-session xfwm4 xfdesktop4 xfce4-panel xfce4-settings \
       xfce4-terminal thunar mousepad xfconf \
       dbus-x11 x11-xserver-utils x11-utils xauth \
       fonts-dejavu fonts-liberation fonts-noto-core \
