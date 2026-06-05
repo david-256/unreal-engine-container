@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Install Unreal Engine
+Comment=Download and install Unreal Engine into /workspace (needs UNREAL_DOWNLOAD_URL)
+Exec=xfce4-terminal --title="Install Unreal Engine" --hold -e "/opt/gpu-desktop/install-unreal.sh"
+Icon=system-software-install
+Terminal=false
+Categories=Development;

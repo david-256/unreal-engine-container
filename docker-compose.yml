@@ -1,0 +1,28 @@
+# Local test of the GPU desktop. Requires the NVIDIA Container Toolkit.
+# Start with:  docker compose up
+# Then open:   http://localhost:6901   (user: kasm_user, password: see below)
+services:
+  desktop:
+    image: ghcr.io/david-256/unreal-engine-container:latest   # or comment out and use build: .
+    # build: .                                            # uncomment to build locally
+    ports:
+      - "6901:6901"
+    shm_size: "1gb"                                        # browsers/3D apps need this
+    environment:
+      VNC_PW: "change-me-please"
+      VNC_RESOLUTION: "1920x1080"
+      VNC_DPI: "96"                                        # 144 or 192 for a 4K screen
+      # UNREAL_DOWNLOAD_URL: "https://...your Epic Linux UE link..."
+      # AUTO_INSTALL_UNREAL: "true"
+    volumes:
+      - ue-workspace:/workspace
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+volumes:
+  ue-workspace:
